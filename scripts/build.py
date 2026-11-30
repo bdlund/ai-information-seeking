@@ -148,7 +148,7 @@ def withside(main): return f'<div class="layout"><div>{main}</div>{SIDE}</div>' 
 
 # ---------- home ----------
 newest = sorted([p for p in papers if p["status"] != "other"], key=lambda p: (p["first_seen"], score(p)), reverse=True)[:6]
-cl_cards = "".join(f'<div class="card"><h3><a href="reading-list.html#{c["id"]}">{E(c["name"])}</a></h3><div>{E(c["desc"])}</div></div>' for c in CFG["clusters"])
+cl_cards = "".join(f'<div class="card"><h3><a href="research.html#{c["id"]}">{E(c["name"])}</a></h3><div>{E(c["desc"])}</div></div>' for c in CFG["clusters"])
 body = f"""<h1>AI and information seeking</h1>
 <p class="lede">How people look for, evaluate, and use information when generative AI, chatbots, and conversational search are part of the process, and what that means for libraries, education, and design.</p>
 <div class="box"><strong>AI-mediated information seeking</strong> is the term used on this site for information seeking in which an AI system stands between the person and the information: it interprets the question, selects and summarizes sources, and often returns a single synthesized answer. It is a sub-area of information behaviour, as framed by <a href="foundations.html">Wilson</a>, and it differs from conventional search in ways that established models, such as berrypicking, were not built to describe.</div>
@@ -170,11 +170,12 @@ sec = ""
 for c in CFG["clusters"] + [CL["other"]]:
     items = [p for p in pub if p["cluster"] == c["id"]][:8]
     if not items and c["id"] == "other": continue
+    sections.append((c, INS.get(c["id"], ""), items))
     ins = INS.get(c["id"], "")
     insight = f'<div class="box"><strong>Key insights.</strong> {E(ins)}</div>' if ins else '<p class="m">Synthesis for this theme is being written from the papers below and will appear here after review.</p>'
-    sec += f'<h2 id="{c["id"]}">{E(c["name"])}</h2><p>{E(c["desc"])}</p>{insight}' + "".join(card(p) for p in items)
+    sec += f'<h3 id="{c["id"]}">{E(c["name"])}</h3><p>{E(c["desc"])}</p>{insight}' + "".join(card(p) for p in items)
 page("research.html", "Research on AI and information seeking", "Research by Brady D. Lund and collaborators on AI and information seeking.",
-     f'<h1>Research</h1><p class="lede">Studies by Brady D. Lund and collaborators on how people seek and evaluate information when AI is involved. Related work by others is organized by theme on the <a href="reading-list.html">reading list</a>.</p>{DL}{"".join(own_card(o) for o in CFG["own_papers"])}{"".join(review_card(o) for o in CFG.get("in_review", []))}',
+     f'<h1>Research</h1><p class="lede">Studies by Brady D. Lund and collaborators on how people seek and evaluate information when AI is involved. Related work by others is organized by theme below, and the full list is on the <a href="reading-list.html">reading list</a>.</p>{DL}{"".join(own_card(o) for o in CFG["own_papers"])}{"".join(review_card(o) for o in CFG.get("in_review", []))}<h2 id="themes">Themes</h2><p class="m">Highest-ranked published papers in each theme, collected automatically.</p>{sec}',
      {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Research on AI and information seeking", "url": BASE + "/research.html"})
 
 # ---------- reading list ----------
@@ -199,16 +200,8 @@ document.getElementById('pk-ris').onclick=function(){var s=need();if(!s.length)r
 document.getElementById('pk-txt').onclick=function(){var s=need();if(!s.length)return;save('readings-packet-links.txt','text/plain',s.map(function(p){return cite(p)+'\n'+p.oa}).join('\n\n'))};
 })();
 </script>""" % (PDATA, BASE + "/reading-list.html")
-sec = ""
-for c in CFG["clusters"] + [CL["other"]]:
-    items = [p for p in pub if p["cluster"] == c["id"]][:8]
-    if not items and c["id"] == "other": continue
-    sections.append((c, INS.get(c["id"], ""), items))
-    ins = INS.get(c["id"], "")
-    insight = f'<div class="box"><strong>Key insights.</strong> {E(ins)}</div>' if ins else '<p class="m">Synthesis for this theme is being written from the papers below and will appear here after review.</p>'
-    sec += f'<h3 id="{c["id"]}">{E(c["name"])}</h3><p>{E(c["desc"])}</p>{insight}' + "".join(card(p) for p in items)
 rl = f'<h1>Reading list</h1><div class="box">Collected automatically each week from OpenAlex: work published since {CFG["from_date"][:4]} on AI and information seeking, including work that cites the seed papers. Published articles are listed first; preprints are separate. Entries have not been individually reviewed. {len(pub)} published, {len(pre)} preprints shown.</div>'
-rl += packet + '<h2>Themes</h2><p class="m">Highest-ranked published papers in each theme.</p>' + DL + sec
+rl += packet + '<p class="m">Themes with key insights are on the <a href="research.html#themes">Research page</a>.</p>'
 rl += '<h2>All published articles and conference papers</h2>' + ("".join(card(p, True) for p in pub) or "<p>No entries yet.</p>")
 rl += "<h2>Preprints</h2>" + ("".join(card(p, True) for p in pre) or "<p>No entries yet.</p>") + JS
 page("reading-list.html", "Reading list: AI and information seeking", "Automatically updated reading list of published articles and preprints on AI and information seeking since 2020.", withside(rl),
@@ -227,7 +220,7 @@ page("method.html", "Method: how the reading list is built", "How the AI and inf
      f"""<h1>Method</h1><p>Each week a script queries <a href="https://openalex.org">OpenAlex</a> and rebuilds this site. Two channels feed the list.</p>
 <ol><li><strong>Citing the seed papers.</strong> Works that cite any of {len(CFG['seeds'])} seed papers on AI and information seeking.</li>
 <li><strong>Keyword search.</strong> Titles and abstracts that combine an information-seeking term ({E(', '.join(CFG['activity_terms'][:5]))}, and others) with an AI term ({E(', '.join(t.replace('*','') for t in CFG['tech_terms'][:5]))}, and others).</li></ol>
-<p>Only English-language works published since {CFG['from_date'][:4]} with an abstract are kept; retracted works and titles that match engineering topics outside this field (such as retrieval-augmented generation) are removed. Ranking favors published articles over preprints, then works that cite the seeds, then citation count and recency. Only titles, authors, venues, and links are stored.</p>
+<p>Only English-language works published since {CFG['from_date'][:4]} with an abstract are kept; retracted works and titles that match engineering topics outside this field (such as retrieval-augmented generation) are removed. For keyword-search results, an information-seeking term must appear in the title or at least twice in the abstract, and works whose main topic is far outside the field (for example epidemiology or marketing) are removed. Ranking favors published articles over preprints, then works that cite the seeds, then citation count and recency. Only titles, authors, venues, and links are stored.</p>
 <p>The list is automatic and can include off-topic items. Corrections are made through exclusion and pin lists in the repository.</p>""")
 
 

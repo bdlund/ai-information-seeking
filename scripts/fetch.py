@@ -78,6 +78,19 @@ def normalize(w, core=False, seed=False):
         "url": ("https://doi.org/" + doi) if doi else (loc.get("landing_page_url") or ""),
     }
 
+def relevant(w):
+    """Local gate for the broad channel: an information-seeking term must be in the title,
+    or appear at least min_abstract_hits times in the abstract; and the topic must not be on the deny list."""
+    title = (w.get("title") or "").lower()
+    ab = abstract_text(w.get("abstract_inverted_index")).lower()
+    terms = [t.lower().replace("*", "") for t in CFG["activity_terms"]]
+    in_title = any(t in title for t in terms)
+    hits = sum(ab.count(t) for t in terms)
+    if not (in_title or hits >= CFG.get("min_abstract_hits", 2)):
+        return False
+    topic = ((w.get("primary_topic") or {}).get("display_name") or "").lower()
+    return not any(re.search(r, topic) for r in CFG.get("exclude_topic_regex", []))
+
 def pages(path, params, cap):
     out, cursor = [], "*"
     while cursor and len(out) < cap:
@@ -132,13 +145,17 @@ def main():
     # 3. Broad channel: boolean topic query, two passes (most cited, newest)
     q = lambda terms: " OR ".join('"%s"' % t.replace("*", "") for t in terms)
     search = "title_and_abstract.search:((%s) AND (%s))" % (q(CFG["activity_terms"]), q(CFG["tech_terms"]))
+    dropped = 0
     for sort in ("cited_by_count:desc", "publication_date:desc"):
         for w in pages("/works", {"filter": ",".join([search] + base_filters), "select": SELECT, "sort": sort}, CFG["max_broad"] // 2):
             n = normalize(w)
             if n["id"] in found:
                 continue
+            if not relevant(w):
+                dropped += 1
+                continue
             found[n["id"]] = n
-    print("After broad channel:", len(found))
+    print("After broad channel:", len(found), "(dropped by relevance gate: %d)" % dropped)
 
     # 4. Filters: exclusions, own papers, no title
     own = {bare_doi(x["doi"]) for x in CFG["own_papers"]} | {bare_doi(s["doi"]) for s in CFG["seeds"] if s.get("own")}
