@@ -18,8 +18,9 @@
   "search behaviour",
   "information practices",
   "information literacy",
-  "information retrieval",
-  "web search"
+  "information needs",
+  "information access",
+  "sensemaking"
  ],
  "tech_terms": [
   "generative AI",
@@ -37,7 +38,21 @@
   "retrieval[- ]augmented generation",
   "\\bRAG\\b",
   "vector database",
-  "\\bsemantic search engine\\b"
+  "\\bsemantic search engine\\b",
+  "infectious disease",
+  "disease surveillance",
+  "surveillance systems?",
+  "outbreak",
+  "green purchas",
+  "text classification",
+  "(machine|deep) learning models?",
+  "neural network",
+  "marketing",
+  "\\bcustomers?\\b",
+  "\\bbrands?\\b",
+  "consumer behaviou?r",
+  "remote sensing",
+  "image (classification|segmentation|generation)"
  ],
  "exclude_dois": [],
  "pin_dois": [],
@@ -427,5 +442,20 @@
   "people"
  ],
  "sidebar_top_n": 10,
- "cloud_n": 40
+ "cloud_n": 40,
+ "exclude_topic_regex": [
+  "epidemi",
+  "infectious",
+  "marketing",
+  "consumer",
+  "retail",
+  "neural",
+  "classification",
+  "remote sensing",
+  "speech",
+  "image processing",
+  "spatial data",
+  "supply chain"
+ ],
+ "min_abstract_hits": 2
 }
