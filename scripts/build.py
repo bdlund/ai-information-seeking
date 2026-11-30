@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Builds the static site into the repo root from config.json + data/*.json."""
+import json, os, html, math, datetime
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CFG = json.load(open(os.path.join(ROOT, "config.json"), encoding="utf-8"))
+D = os.path.join(ROOT, "data")
+def load(n, default):
+    p = os.path.join(D, n)
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else default
+PAP = load("papers.json", {"updated": "", "papers": []})
+INS = load("insights.json", {})
+CHK = load("foundations_check.json", {})
+BASE = CFG["base_url"]; E = html.escape
+HOME = "https://bdlund.github.io/"
+CL = {c["id"]: c for c in CFG["clusters"]}; CL["other"] = {"id": "other", "name": "Other related work", "desc": "Recent work that matches the search but does not fall clearly into one cluster."}
+
+def score(p):
+    s = (40 if p.get("core") else 0) + (30 if p["status"] == "published" else 0)
+    s += min(20, 4 * math.log1p(p["cited_by"])) + ((p["year"] or 2020) - 2020) * 1.5
+    return s + (100 if p.get("pinned") else 0)
+
+papers = sorted(PAP["papers"], key=score, reverse=True)
+pub = [p for p in papers if p["status"] != "preprint"][:CFG["page_limit_published"]]
+pre = [p for p in papers if p["status"] == "preprint"][:CFG["page_limit_preprints"]]
+
+CSS = """:root{--ink:#1d2433;--mut:#566074;--acc:#0b5d8a;--bg:#fff;--soft:#f3f6fa;--line:#dbe2ea}
+*{box-sizing:border-box}body{margin:0;font:17px/1.65 Georgia,'Times New Roman',serif;color:var(--ink);background:var(--bg)}
+a{color:var(--acc)}header{border-bottom:1px solid var(--line);background:var(--soft)}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}nav{display:flex;gap:18px;flex-wrap:wrap;padding:14px 0;font:15px system-ui,sans-serif}
+nav a{text-decoration:none;font-weight:600}nav .t{margin-right:auto;color:var(--ink)}
+h1{font-size:2rem;line-height:1.25;margin:32px 0 8px}h2{font-size:1.4rem;margin:40px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}h3{font-size:1.1rem;margin:22px 0 6px}
+.lede{font-size:1.15rem;color:var(--mut)}.box{background:var(--soft);border-left:4px solid var(--acc);padding:12px 18px;margin:18px 0;font-size:.97rem}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:12px 0}.card .m{font:14px system-ui,sans-serif;color:var(--mut)}
+.tag{display:inline-block;font:12px system-ui,sans-serif;padding:1px 8px;border-radius:10px;background:#e4f1e8;color:#1e5b32;margin-right:6px}
+.tag.pre{background:#fdeed5;color:#7a4a05}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+footer{margin:60px 0 30px;font:14px system-ui,sans-serif;color:var(--mut);border-top:1px solid var(--line);padding-top:16px}
+ol.f li{margin:14px 0}"""
+
+def page(path, title, desc, body, ld=None, rel=""):
+    nav = [("Research", "research.html"), ("Reading list", "reading-list.html"), ("Foundations", "foundations.html"), ("Method", "method.html")]
+    links = "".join('<a href="%s%s">%s</a>' % (rel, h, n) for n, h in nav)
+    ldj = '<script type="application/ld+json">%s</script>' % json.dumps(ld, ensure_ascii=False) if ld else ""
+    out = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{BASE}/{path}">
+<link rel="stylesheet" href="{rel}style.css?v={PAP['updated'] or '1'}">{ldj}</head><body>
+<header><div class="wrap"><nav><a class="t" href="{rel}index.html">{E(CFG['site_title'])}</a>{links}<a href="{HOME}">Brady D. Lund</a></nav></div></header>
+<main class="wrap">{body}</main>
+<footer class="wrap">Maintained by <a href="{HOME}">Brady D. Lund</a>, University of North Texas. Reading-list entries are collected automatically from <a href="https://openalex.org">OpenAlex</a> and have not been individually reviewed. Last updated {E(PAP['updated'] or 'not yet')}.</footer></body></html>"""
+    open(os.path.join(ROOT, path), "w", encoding="utf-8").write(out)
+
+def authors(p):
+    a = ", ".join(p["authors"]);  return a + (" et al." if p.get("more_authors") else "")
+
+def card(p, own=False):
+    tag = '<span class="tag pre">Preprint</span>' if p["status"] == "preprint" else '<span class="tag">Published</span>'
+    link = '<a href="%s">%s</a>' % (E(p["url"]), E(p["title"])) if p["url"] else E(p["title"])
+    ven = E(p["venue"]) if p["venue"] else ""
+    return f'<div class="card"><div>{tag}<strong>{link}</strong></div><div class="m">{E(authors(p))} ({p["year"]}). {ven}</div></div>'
+
+def own_card(o):
+    return (f'<div class="card"><div><span class="tag">Published</span><strong><a href="{E(o["page"])}">{E(o["title"])}</a></strong></div>'
+            f'<div class="m">{E(o["venue"])}, {E(o["year"])} · <a href="https://doi.org/{E(o["doi"])}">DOI</a></div><div>{E(o["blurb"])}</div></div>')
+
+# ---------- home ----------
+newest = sorted([p for p in papers if p["status"] != "other"], key=lambda p: (p["first_seen"], score(p)), reverse=True)[:6]
+cl_cards = "".join(f'<div class="card"><h3><a href="research.html#{c["id"]}">{E(c["name"])}</a></h3><div>{E(c["desc"])}</div></div>' for c in CFG["clusters"])
+body = f"""<h1>AI and information seeking</h1>
+<p class="lede">How people look for, evaluate, and use information when generative AI, chatbots, and conversational search are part of the process, and what that means for libraries, education, and design.</p>
+<div class="box"><strong>AI-mediated information seeking</strong> is the term used on this site for information seeking in which an AI system stands between the person and the information: it interprets the question, selects and summarizes sources, and often returns a single synthesized answer. It is a sub-area of information behaviour, as framed by <a href="foundations.html">Wilson</a>, and it differs from conventional search in ways that established models, such as berrypicking, were not built to describe.</div>
+<h2>What this site does</h2>
+<p>It brings together three things: the <a href="research.html">research of Brady D. Lund and collaborators</a>; a <a href="reading-list.html">reading list of work by others</a> published since 2020, updated automatically every week; and the <a href="foundations.html">foundational models</a> of information behaviour that this work builds on.</p>
+<h2>Themes</h2><div class="grid">{cl_cards}</div>
+<h2>Our research</h2>{''.join(own_card(o) for o in CFG['own_papers'])}
+<h2>Recently added to the reading list</h2><p class="m">Collected automatically; not individually reviewed.</p>{''.join(card(p) for p in newest) or '<p>The first automatic update has not run yet.</p>'}
+<p><a href="reading-list.html">See the full reading list</a></p>"""
+ld = {"@context": "https://schema.org", "@type": "WebSite", "name": CFG["site_title"], "url": BASE + "/",
+      "description": "Research and reading list on AI and information seeking, including AI-mediated information seeking.",
+      "author": {"@type": "Person", "name": "Brady D. Lund", "url": HOME}}
+page("index.html", "AI and Information Seeking: research and reading list", "Research and an automatically updated reading list on AI and information seeking (AI-mediated information seeking), with the foundational models of information behaviour.", body, ld)
+
+# ---------- research (own work + synthesis by cluster) ----------
+sec = ""
+for c in CFG["clusters"] + [CL["other"]]:
+    items = [p for p in pub if p["cluster"] == c["id"]][:8]
+    if not items and c["id"] == "other": continue
+    ins = INS.get(c["id"], "")
+    insight = f'<div class="box"><strong>Key insights.</strong> {ins}</div>' if ins else '<p class="m">Synthesis for this theme is being written from the papers below and will appear here after review.</p>'
+    sec += f'<h2 id="{c["id"]}">{E(c["name"])}</h2><p>{E(c["desc"])}</p>{insight}' + "".join(card(p) for p in items)
+page("research.html", "Research on AI and information seeking", "Research by Brady D. Lund and collaborators on AI and information seeking, with themes drawn from related work.",
+     f'<h1>Research and themes</h1><h2>Our research</h2>{"".join(own_card(o) for o in CFG["own_papers"])}<h2>Related work by theme</h2><p class="m">Highest-ranked published papers per theme from the automatic reading list.</p>{sec}',
+     {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Research on AI and information seeking", "url": BASE + "/research.html"})
+
+# ---------- reading list ----------
+rl = f'<h1>Reading list</h1><div class="box">Collected automatically each week from OpenAlex: work published since {CFG["from_date"][:4]} on AI and information seeking, including work that cites the seed papers. Published articles are listed first; preprints are separate. Entries have not been individually reviewed. {len(pub)} published, {len(pre)} preprints shown.</div><h2>Published articles and conference papers</h2>'
+rl += "".join(card(p) for p in pub) or "<p>No entries yet.</p>"
+rl += "<h2>Preprints</h2>" + ("".join(card(p) for p in pre) or "<p>No entries yet.</p>")
+page("reading-list.html", "Reading list: AI and information seeking", "Automatically updated reading list of published articles and preprints on AI and information seeking since 2020.", rl,
+     {"@context": "https://schema.org", "@type": "ItemList", "name": "AI and information seeking reading list", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": p["title"], "url": p["url"]} for i, p in enumerate(pub[:50]) if p["url"]]})
+
+# ---------- foundations ----------
+fl = ""
+for f in CFG["foundations"]:
+    doi = ' · <a href="https://doi.org/%s">DOI</a>' % E(f["doi"]) if f.get("doi") else ' · <a href="https://scholar.google.com/scholar?q=%s">Find on Google Scholar</a>' % E(f["title"].replace(" ", "+"))
+    fl += f'<li><strong>{E(f["model"])}</strong><br>{E(f["authors"])} ({f["year"]}). {E(f["title"])}. <em>{E(f["venue"])}</em>{doi}<br>{E(f["note"])}</li>'
+page("foundations.html", "Foundations: models of information behaviour", "Foundational models of information behaviour behind research on AI and information seeking: Wilson, Kuhlthau, Bates, Dervin, sensemaking, and others.",
+     f'<h1>Foundations</h1><p class="lede">Research on AI-mediated information seeking builds on, and sometimes tests the limits of, these models.</p><ol class="f">{fl}</ol>')
+
+# ---------- method ----------
+page("method.html", "Method: how the reading list is built", "How the AI and information seeking reading list is collected, filtered, and ranked.",
+     f"""<h1>Method</h1><p>Each week a script queries <a href="https://openalex.org">OpenAlex</a> and rebuilds this site. Two channels feed the list.</p>
+<ol><li><strong>Citing the seed papers.</strong> Works that cite any of {len(CFG['seeds'])} seed papers on AI and information seeking.</li>
+<li><strong>Keyword search.</strong> Titles and abstracts that combine an information-seeking term ({E(', '.join(CFG['activity_terms'][:5]))}, and others) with an AI term ({E(', '.join(t.replace('*','') for t in CFG['tech_terms'][:5]))}, and others).</li></ol>
+<p>Only English-language works published since {CFG['from_date'][:4]} with an abstract are kept; retracted works and titles that match engineering topics outside this field (such as retrieval-augmented generation) are removed. Ranking favors published articles over preprints, then works that cite the seeds, then citation count and recency. Only titles, authors, venues, and links are stored.</p>
+<p>The list is automatic and can include off-topic items. Corrections are made through exclusion and pin lists in the repository.</p>""")
+
+open(os.path.join(ROOT, "style.css"), "w").write(CSS)
+open(os.path.join(ROOT, ".nojekyll"), "w").write("")
+open(os.path.join(ROOT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
+today = PAP["updated"] or datetime.date.today().isoformat()
+urls = ["", "research.html", "reading-list.html", "foundations.html", "method.html"]
+open(os.path.join(ROOT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{BASE}/{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n")
+print("Built:", len(pub), "published,", len(pre), "preprints")
