@@ -12,6 +12,7 @@ def load(n, default):
 PAP = load("papers.json", {"updated": "", "papers": []})
 INS = load("insights.json", {})
 CHK = load("foundations_check.json", {})
+VEN = load("venues.json", {})
 BASE = CFG["base_url"]; E = html.escape
 HOME = "https://bdlund.github.io/"
 CL = {c["id"]: c for c in CFG["clusters"]}; CL["other"] = {"id": "other", "name": "Other related work", "desc": "Recent work that matches the search but does not fall clearly into one cluster."}
@@ -77,7 +78,7 @@ def review_card(o):
 STOP = set(CFG.get("cloud_stopwords", []))
 def stem(w): return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
 def sidebar():
-    allp = [p for p in papers if p["status"] != "other"]
+    allp = [p for p in papers if p["status"] == "published" and p.get("stype", "journal") == "journal"]
     if not allp: return ""
     terms, forms = Counter(), {}
     for p in allp:
@@ -102,13 +103,19 @@ def sidebar():
             ac[k] += 1; names.setdefault(k, a)
     n_top = CFG.get("sidebar_top_n", 10)
     au = "".join(f"<li>{E(names[k])} <span>{n}</span></li>" for k, n in ac.most_common(n_top) if n >= 2)
-    jc = Counter(p["venue"] for p in allp if p["status"] == "published" and p["venue"])
-    jo = "".join(f"<li>{E(v)} <span>{n}</span></li>" for v, n in jc.most_common(n_top) if n >= 2)
+    jc, sids = Counter(p["venue"] for p in allp if p["venue"]), {}
+    for p in allp:
+        if p["venue"] and p.get("sid"): sids.setdefault(p["venue"], p["sid"])
+    def vlink(v):
+        u = VEN.get(sids.get(v, ""), "")
+        if not u and sids.get(v): u = "https://openalex.org/sources/" + sids[v]
+        return f'<a href="{E(u)}" rel="noopener">{E(v)}</a>' if u.startswith("http") else E(v)
+    jo = "".join(f"<li>{vlink(v)} <span>{n}</span></li>" for v, n in jc.most_common(n_top) if n >= 2)
     out = '<aside class="side">'
     if cloud: out += f'<div class="sbox"><h3>Common title terms</h3><div class="cloud">{cloud}</div></div>'
     if au: out += f'<div class="sbox"><h3>Most frequent authors</h3><ol>{au}</ol></div>'
-    if jo: out += f'<div class="sbox"><h3>Most frequent venues</h3><ol>{jo}</ol></div>'
-    return out + f'<p class="m">Based on the {len(allp)} works in this automatically collected list, not the whole field. Counts are numbers of works.</p></aside>'
+    if jo: out += f'<div class="sbox"><h3>Most frequent journals</h3><ol>{jo}</ol></div>'
+    return out + f'<p class="m">Based on the {len(allp)} journal articles in this automatically collected list (preprints and conference papers are not counted), not the whole field. Counts are numbers of articles.</p></aside>'
 SIDE = sidebar()
 def withside(main): return f'<div class="layout"><div>{main}</div>{SIDE}</div>' if SIDE else main
 

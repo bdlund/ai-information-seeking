@@ -67,7 +67,7 @@ def normalize(w, core=False, seed=False):
         "id": (w.get("id") or "").replace("https://openalex.org/", ""),
         "doi": doi, "title": title, "authors": auth[:20], "aids": aids[:20], "more_authors": max(0, len(auth) - 20),
         "year": w.get("publication_year"), "date": w.get("publication_date"),
-        "venue": src.get("display_name") or "", "status": "published" if published else ("preprint" if preprint else "other"),
+        "venue": src.get("display_name") or "", "sid": (src.get("id") or "").replace("https://openalex.org/", ""), "stype": stype, "status": "published" if published else ("preprint" if preprint else "other"),
         "cited_by": w.get("cited_by_count") or 0, "core": core, "seed": seed,
         "topic": topic, "cluster": classify(title, abstract_text(w.get("abstract_inverted_index"))),
         "url": ("https://doi.org/" + doi) if doi else (loc.get("landing_page_url") or ""),
@@ -158,6 +158,17 @@ def main():
         chk[f["key"]] = {"ok": ok, "openalex_title": (w or {}).get("title", "")}
         if not ok: print("FOUNDATION CHECK FAILED:", f["key"], file=sys.stderr)
         time.sleep(0.2)
+
+    # 5b. Homepages for journals (used to link the "frequent venues" list)
+    from collections import Counter
+    jc = Counter((n["sid"], n["venue"]) for n in keep if n["status"] == "published" and n["stype"] == "journal" and n["sid"])
+    top = [sid for (sid, _), _n in jc.most_common(40)]
+    venues = {}
+    for i in range(0, len(top), 40):
+        r = api("/sources", {"filter": "openalex:" + "|".join(top[i:i + 40]), "select": "id,display_name,homepage_url", "per-page": 50})
+        for x in (r or {}).get("results", []):
+            venues[x["id"].replace("https://openalex.org/", "")] = x.get("homepage_url") or ""
+    json.dump(venues, open(os.path.join(DATA, "venues.json"), "w"), indent=1)
 
     json.dump({"updated": datetime.date.today().isoformat(), "count": len(keep), "papers": keep},
               open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
