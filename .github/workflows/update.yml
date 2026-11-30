@@ -17,6 +17,8 @@ jobs:
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: python scripts/fetch.py
+      - name: Install PDF library
+        run: pip install reportlab
       - name: Build site
         run: python scripts/build.py
       - name: Commit changes
