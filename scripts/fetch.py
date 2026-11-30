@@ -10,7 +10,7 @@ DATA = os.path.join(ROOT, "data")
 KEY = os.environ.get("OPENALEX_API_KEY", "")
 BASE = "https://api.openalex.org"
 SELECT = ("id,doi,title,publication_year,publication_date,type,cited_by_count,authorships,"
-          "primary_location,primary_topic,abstract_inverted_index,is_retracted")
+          "primary_location,primary_topic,abstract_inverted_index,is_retracted,open_access,best_oa_location")
 
 def api(path, params):
     p = dict(params)
@@ -63,7 +63,12 @@ def normalize(w, core=False, seed=False):
     auth = [a for a in auth if a]
     doi = bare_doi(w.get("doi"))
     topic = ((w.get("primary_topic") or {}).get("display_name")) or ""
+    oa = w.get("open_access") or {}
+    best = w.get("best_oa_location") or {}
+    oa_pdf = best.get("pdf_url") or ""
+    oa_url = oa_pdf or oa.get("oa_url") or best.get("landing_page_url") or ""
     return {
+        "oa": oa_url if (oa.get("is_oa") or best) else "", "oa_pdf": bool(oa_pdf), "license": best.get("license") or "",
         "id": (w.get("id") or "").replace("https://openalex.org/", ""),
         "doi": doi, "title": title, "authors": auth[:20], "aids": aids[:20], "more_authors": max(0, len(auth) - 20),
         "year": w.get("publication_year"), "date": w.get("publication_date"),

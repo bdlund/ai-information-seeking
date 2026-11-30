@@ -13,6 +13,14 @@ PAP = load("papers.json", {"updated": "", "papers": []})
 INS = load("insights.json", {})
 CHK = load("foundations_check.json", {})
 VEN = load("venues.json", {})
+ANN = {k.lower(): v for k, v in load("annotations.json", {}).items()}
+try:
+    import reportlab  # noqa
+    HAVE_PDF = True
+except ImportError:
+    HAVE_PDF = False
+PACKET = "reading-packet.pdf"
+sections = []
 BASE = CFG["base_url"]; E = html.escape
 HOME = "https://bdlund.github.io/"
 CL = {c["id"]: c for c in CFG["clusters"]}; CL["other"] = {"id": "other", "name": "Other related work", "desc": "Recent work that matches the search but does not fall clearly into one cluster."}
@@ -41,8 +49,9 @@ ol.f li{margin:14px 0}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:start}
 .side{position:sticky;top:16px;margin-top:32px;font:14px/1.45 system-ui,sans-serif}.sbox{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:14px;background:var(--soft)}
 .sbox h3{margin:0 0 8px;font-size:1rem}.sbox ol{margin:0;padding-left:20px}.sbox li{margin:3px 0}.sbox li span{color:var(--mut);float:right;margin-left:8px}
+.pbar{margin-top:8px}.pbar button{font:14px system-ui,sans-serif;padding:5px 10px;margin:3px 4px 3px 0;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:6px;cursor:pointer}.pbar button:hover{background:var(--acc);color:#fff}.pk{margin-right:6px}
 .cloud span{display:inline-block;margin:0 6px 2px 0;color:var(--acc);line-height:1.25}
-@media(max-width:820px){.layout{grid-template-columns:1fr}.side{position:static}}"""
+@media(max-width:820px){.layout{grid-template-columns:1fr}.side{position:static}}\n.btn{display:inline-block;background:var(--acc);color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font:600 15px system-ui,sans-serif;margin-right:8px}"""
 
 def page(path, title, desc, body, ld=None, rel=""):
     nav = [("Research", "research.html"), ("Reading list", "reading-list.html"), ("Foundations", "foundations.html"), ("Method", "method.html")]
@@ -59,11 +68,17 @@ def page(path, title, desc, body, ld=None, rel=""):
 def authors(p):
     a = ", ".join(p["authors"][:6]);  return a + (" et al." if (len(p["authors"]) > 6 or p.get("more_authors")) else "")
 
-def card(p, own=False):
+def card(p, pick=False):
     tag = '<span class="tag pre">Preprint</span>' if p["status"] == "preprint" else '<span class="tag">Published</span>'
     link = '<a href="%s">%s</a>' % (E(p["url"]), E(p["title"])) if p["url"] else E(p["title"])
     ven = E(p["venue"]) if p["venue"] else ""
-    return f'<div class="card"><div>{tag}<strong>{link}</strong></div><div class="m">{E(authors(p))} ({p["year"]}). {ven}</div></div>'
+    ft = ""
+    if p.get("oa"):
+        ft = ' · <a href="%s" rel="noopener">Free full text%s</a>' % (E(p["oa"]), " (PDF)" if p.get("oa_pdf") else "")
+    box = f'<input type="checkbox" class="pk" data-id="{E(p["id"])}" aria-label="Add to readings packet"> ' if (pick and p.get("oa")) else ""
+    note = ANN.get((p.get("doi") or "").lower(), "")
+    note = f"<div>{E(note)}</div>" if note else ""
+    return f'<div class="card"><div>{box}{tag}<strong>{link}</strong></div><div class="m">{E(authors(p))} ({p["year"]}). {ven}{ft}</div>{note}</div>'
 
 def own_card(o):
     return (f'<div class="card"><div><span class="tag">Published</span><strong><a href="{E(o["page"])}">{E(o["title"])}</a></strong></div>'
@@ -121,7 +136,7 @@ def withside(main): return f'<div class="layout"><div>{main}</div>{SIDE}</div>' 
 
 # ---------- home ----------
 newest = sorted([p for p in papers if p["status"] != "other"], key=lambda p: (p["first_seen"], score(p)), reverse=True)[:6]
-cl_cards = "".join(f'<div class="card"><h3><a href="research.html#{c["id"]}">{E(c["name"])}</a></h3><div>{E(c["desc"])}</div></div>' for c in CFG["clusters"])
+cl_cards = "".join(f'<div class="card"><h3><a href="reading-list.html#{c["id"]}">{E(c["name"])}</a></h3><div>{E(c["desc"])}</div></div>' for c in CFG["clusters"])
 body = f"""<h1>AI and information seeking</h1>
 <p class="lede">How people look for, evaluate, and use information when generative AI, chatbots, and conversational search are part of the process, and what that means for libraries, education, and design.</p>
 <div class="box"><strong>AI-mediated information seeking</strong> is the term used on this site for information seeking in which an AI system stands between the person and the information: it interprets the question, selects and summarizes sources, and often returns a single synthesized answer. It is a sub-area of information behaviour, as framed by <a href="foundations.html">Wilson</a>, and it differs from conventional search in ways that established models, such as berrypicking, were not built to describe.</div>
@@ -136,6 +151,8 @@ ld = {"@context": "https://schema.org", "@type": "WebSite", "name": CFG["site_ti
       "author": {"@type": "Person", "name": "Brady D. Lund", "url": HOME}}
 page("index.html", "AI and Information Seeking: research and reading list", "Research and an automatically updated reading list on AI and information seeking (AI-mediated information seeking), with the foundational models of information behaviour.", body, ld)
 
+DL = (f'<p><a class="btn" href="{PACKET}">Download annotated reading packet (PDF)</a> '
+      '<span class="m">Titles, summaries where available, and links for every item listed here and in the themes.</span></p>') if HAVE_PDF else ""
 # ---------- research (own work + synthesis by cluster) ----------
 sec = ""
 for c in CFG["clusters"] + [CL["other"]]:
@@ -144,14 +161,44 @@ for c in CFG["clusters"] + [CL["other"]]:
     ins = INS.get(c["id"], "")
     insight = f'<div class="box"><strong>Key insights.</strong> {E(ins)}</div>' if ins else '<p class="m">Synthesis for this theme is being written from the papers below and will appear here after review.</p>'
     sec += f'<h2 id="{c["id"]}">{E(c["name"])}</h2><p>{E(c["desc"])}</p>{insight}' + "".join(card(p) for p in items)
-page("research.html", "Research on AI and information seeking", "Research by Brady D. Lund and collaborators on AI and information seeking, with themes drawn from related work.",
-     withside(f'<h1>Research and themes</h1><h2>Our research</h2>{"".join(own_card(o) for o in CFG["own_papers"])}{"".join(review_card(o) for o in CFG.get("in_review", []))}<h2>Related work by theme</h2><p class="m">Highest-ranked published papers per theme from the automatic reading list.</p>{sec}'),
+page("research.html", "Research on AI and information seeking", "Research by Brady D. Lund and collaborators on AI and information seeking.",
+     f'<h1>Research</h1><p class="lede">Studies by Brady D. Lund and collaborators on how people seek and evaluate information when AI is involved. Related work by others is organized by theme on the <a href="reading-list.html">reading list</a>.</p>{DL}{"".join(own_card(o) for o in CFG["own_papers"])}{"".join(review_card(o) for o in CFG.get("in_review", []))}',
      {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Research on AI and information seeking", "url": BASE + "/research.html"})
 
 # ---------- reading list ----------
-rl = f'<h1>Reading list</h1><div class="box">Collected automatically each week from OpenAlex: work published since {CFG["from_date"][:4]} on AI and information seeking, including work that cites the seed papers. Published articles are listed first; preprints are separate. Entries have not been individually reviewed. {len(pub)} published, {len(pre)} preprints shown.</div><h2>Published articles and conference papers</h2>'
-rl += "".join(card(p) for p in pub) or "<p>No entries yet.</p>"
-rl += "<h2>Preprints</h2>" + ("".join(card(p) for p in pre) or "<p>No entries yet.</p>")
+PICK = [p for p in pub + pre if p.get("oa")]
+PDATA = json.dumps([{k: p.get(k, "") for k in ("id", "title", "authors", "year", "venue", "doi", "oa", "status", "license")} for p in PICK], ensure_ascii=False).replace("</", "<\\/")
+packet = f'''<div class="box" id="packet"><strong>Readings packet.</strong> Tick the articles you want (only those with a free full-text version can be selected), then download the packet. It contains citations and direct links to the free full texts, as a printable page or a citation file for Zotero, EndNote, or similar. The articles themselves are not copied, and some links lead to a publisher's page for the open version.
+<div class="pbar"><button type="button" id="pk-all">Select all free full text ({len(PICK)})</button> <button type="button" id="pk-none">Clear</button> <span id="pk-n">0 selected</span><br>
+<button type="button" id="pk-html">Download packet (.html)</button> <button type="button" id="pk-ris">Download citations (.ris)</button> <button type="button" id="pk-txt">Download links (.txt)</button></div></div>'''
+JS = r"""<script>
+(function(){var D=%s,M={};D.forEach(function(p){M[p.id]=p});
+function sel(){return Array.prototype.slice.call(document.querySelectorAll('.pk:checked')).map(function(c){return M[c.dataset.id]}).filter(Boolean)}
+function upd(){document.getElementById('pk-n').textContent=sel().length+' selected'}
+function cite(p){var a=(p.authors||[]).slice(0,6).join(', ')+((p.authors||[]).length>6?' et al.':'');return a+' ('+p.year+'). '+p.title+'. '+(p.venue||'')+(p.doi?' https://doi.org/'+p.doi:'')}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function save(name,type,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function need(){var s=sel();if(!s.length){alert('Tick at least one article first.');}return s}
+document.addEventListener('change',function(e){if(e.target.classList.contains('pk'))upd()});
+document.getElementById('pk-all').onclick=function(){document.querySelectorAll('.pk').forEach(function(c){c.checked=true});upd()};
+document.getElementById('pk-none').onclick=function(){document.querySelectorAll('.pk').forEach(function(c){c.checked=false});upd()};
+document.getElementById('pk-html').onclick=function(){var s=need();if(!s.length)return;var h='<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Readings packet</title><body style="font:16px/1.6 Georgia,serif;max-width:760px;margin:30px auto;padding:0 16px"><h1>Readings packet: AI and information seeking</h1><p>Compiled '+new Date().toISOString().slice(0,10)+' from %s. Links lead to free full-text versions.</p><ol>';s.forEach(function(p){h+='<li style="margin:12px 0">'+esc(cite(p))+(p.status==='preprint'?' [preprint]':'')+'<br><a href="'+esc(p.oa)+'">Free full text</a>'+(p.license?' ('+esc(p.license)+')':'')+'</li>'});save('readings-packet.html','text/html',h+'</ol></body></html>')};
+document.getElementById('pk-ris').onclick=function(){var s=need();if(!s.length)return;var r='';s.forEach(function(p){r+='TY  - '+(p.status==='preprint'?'UNPB':'JOUR')+'\r\n';(p.authors||[]).forEach(function(a){r+='AU  - '+a+'\r\n'});r+='TI  - '+p.title+'\r\nPY  - '+p.year+'\r\n'+(p.venue?'JO  - '+p.venue+'\r\n':'')+(p.doi?'DO  - '+p.doi+'\r\n':'')+'UR  - '+p.oa+'\r\nER  - \r\n\r\n'});save('readings-packet.ris','application/x-research-info-systems',r)};
+document.getElementById('pk-txt').onclick=function(){var s=need();if(!s.length)return;save('readings-packet-links.txt','text/plain',s.map(function(p){return cite(p)+'\n'+p.oa}).join('\n\n'))};
+})();
+</script>""" % (PDATA, BASE + "/reading-list.html")
+sec = ""
+for c in CFG["clusters"] + [CL["other"]]:
+    items = [p for p in pub if p["cluster"] == c["id"]][:8]
+    if not items and c["id"] == "other": continue
+    sections.append((c, INS.get(c["id"], ""), items))
+    ins = INS.get(c["id"], "")
+    insight = f'<div class="box"><strong>Key insights.</strong> {E(ins)}</div>' if ins else '<p class="m">Synthesis for this theme is being written from the papers below and will appear here after review.</p>'
+    sec += f'<h3 id="{c["id"]}">{E(c["name"])}</h3><p>{E(c["desc"])}</p>{insight}' + "".join(card(p) for p in items)
+rl = f'<h1>Reading list</h1><div class="box">Collected automatically each week from OpenAlex: work published since {CFG["from_date"][:4]} on AI and information seeking, including work that cites the seed papers. Published articles are listed first; preprints are separate. Entries have not been individually reviewed. {len(pub)} published, {len(pre)} preprints shown.</div>'
+rl += packet + '<h2>Themes</h2><p class="m">Highest-ranked published papers in each theme.</p>' + DL + sec
+rl += '<h2>All published articles and conference papers</h2>' + ("".join(card(p, True) for p in pub) or "<p>No entries yet.</p>")
+rl += "<h2>Preprints</h2>" + ("".join(card(p, True) for p in pre) or "<p>No entries yet.</p>") + JS
 page("reading-list.html", "Reading list: AI and information seeking", "Automatically updated reading list of published articles and preprints on AI and information seeking since 2020.", withside(rl),
      {"@context": "https://schema.org", "@type": "ItemList", "name": "AI and information seeking reading list", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": p["title"], "url": p["url"]} for i, p in enumerate(pub[:50]) if p["url"]]})
 
@@ -171,6 +218,59 @@ page("method.html", "Method: how the reading list is built", "How the AI and inf
 <p>Only English-language works published since {CFG['from_date'][:4]} with an abstract are kept; retracted works and titles that match engineering topics outside this field (such as retrieval-augmented generation) are removed. Ranking favors published articles over preprints, then works that cite the seeds, then citation count and recency. Only titles, authors, venues, and links are stored.</p>
 <p>The list is automatic and can include off-topic items. Corrections are made through exclusion and pin lists in the repository.</p>""")
 
+
+# ---------- downloadable annotated reading packet (PDF) ----------
+def make_packet():
+    import unicodedata
+    from xml.sax.saxutils import escape as X
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import inch
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, KeepTogether
+    today = PAP["updated"] or datetime.date.today().isoformat()
+    font, bold = "Helvetica", "Helvetica-Bold"
+    fix = lambda t: unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        for d in ("/usr/share/fonts/truetype/dejavu/", "/usr/share/fonts/dejavu/"):
+            if os.path.exists(d + "DejaVuSans.ttf"):
+                pdfmetrics.registerFont(TTFont("DV", d + "DejaVuSans.ttf")); pdfmetrics.registerFont(TTFont("DVB", d + "DejaVuSans-Bold.ttf"))
+                pdfmetrics.registerFontFamily("DV", normal="DV", bold="DVB"); font, bold, fix = "DV", "DVB", (lambda t: t); break
+    except Exception:
+        pass
+    ss = getSampleStyleSheet()
+    H1 = ParagraphStyle("h1", parent=ss["Title"], fontName=bold, fontSize=20, leading=24, alignment=0)
+    H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName=bold, fontSize=14, spaceBefore=16, spaceAfter=4)
+    B = ParagraphStyle("b", parent=ss["BodyText"], fontName=font, fontSize=10, leading=13.5)
+    M = ParagraphStyle("m", parent=B, textColor="#555555", fontSize=9)
+    T = ParagraphStyle("t", parent=B, fontName=bold, spaceBefore=8)
+    def para(t, st): return Paragraph(fix(t), st)
+    def link(u): return '<a href="%s" color="#0b5d8a">%s</a>' % (X(u, {'"': "&quot;"}), X(u))
+    story = [para("Annotated reading packet: AI and information seeking", H1),
+             para("Compiled from %s on %s." % (BASE, today), M),
+             para("Items by the site author are described by the author. Other items were collected automatically from OpenAlex and were not individually reviewed; a summary appears only where one has been written. Published papers are listed before preprints.", M), Spacer(1, 8),
+             para("Research by Brady D. Lund and collaborators", H2)]
+    for o in CFG["own_papers"]:
+        story.append(KeepTogether([para(X(o["title"]), T), para("%s, %s" % (X(o["venue"]), X(o["year"])), M), para(X(o["blurb"]), B),
+            para("Paper: " + link("https://doi.org/" + o["doi"]) + "<br/>Page: " + link(o["page"]), M)]))
+    for o in CFG.get("in_review", []):
+        story.append(KeepTogether([para(X(o["title"]), T), para("Pre-print", M), para(X(o["blurb"]), B)]))
+    for c, ins, items in sections:
+        if not items: continue
+        story.append(para(X(c["name"]), H2)); story.append(para(X(c["desc"]), B))
+        if ins: story.append(para("<b>Key insights.</b> " + X(ins), B))
+        for p in items:
+            bits = [para(X(p["title"]), T), para("%s (%s). %s%s" % (X(authors(p)), p["year"], X(p["venue"]), " [preprint]" if p["status"] == "preprint" else ""), M)]
+            note = ANN.get((p.get("doi") or "").lower())
+            if note: bits.append(para(X(note), B))
+            if p["url"]: bits.append(para(link(p["url"]), M))
+            story.append(KeepTogether(bits))
+    SimpleDocTemplate(os.path.join(ROOT, PACKET), pagesize=letter, leftMargin=inch, rightMargin=inch, topMargin=0.9 * inch, bottomMargin=0.9 * inch,
+                      title="Annotated reading packet: AI and information seeking", author="Brady D. Lund").build(story)
+
+if HAVE_PDF:
+    make_packet()
 open(os.path.join(ROOT, "style.css"), "w").write(CSS)
 open(os.path.join(ROOT, ".nojekyll"), "w").write("")
 open(os.path.join(ROOT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
