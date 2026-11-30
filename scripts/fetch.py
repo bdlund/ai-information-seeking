@@ -59,12 +59,13 @@ def normalize(w, core=False, seed=False):
     preprint = wtype == "preprint" or stype == "repository"
     published = (not preprint) and stype in ("journal", "conference", "book series", "ebook platform", "book")
     auth = [(a.get("author") or {}).get("display_name", "") for a in (w.get("authorships") or [])]
+    aids = [((a.get("author") or {}).get("id") or "").replace("https://openalex.org/", "") for a in (w.get("authorships") or []) if (a.get("author") or {}).get("display_name")]
     auth = [a for a in auth if a]
     doi = bare_doi(w.get("doi"))
     topic = ((w.get("primary_topic") or {}).get("display_name")) or ""
     return {
         "id": (w.get("id") or "").replace("https://openalex.org/", ""),
-        "doi": doi, "title": title, "authors": auth[:6], "more_authors": max(0, len(auth) - 6),
+        "doi": doi, "title": title, "authors": auth[:20], "aids": aids[:20], "more_authors": max(0, len(auth) - 20),
         "year": w.get("publication_year"), "date": w.get("publication_date"),
         "venue": src.get("display_name") or "", "status": "published" if published else ("preprint" if preprint else "other"),
         "cited_by": w.get("cited_by_count") or 0, "core": core, "seed": seed,
@@ -107,6 +108,14 @@ def main():
     for w, s in seed_works:
         if not s.get("own"):
             n = normalize(w, core=True, seed=True); found[n["id"]] = n
+
+    for d in CFG.get("include_dois", []):
+        w = api("/works/doi:" + d, {"select": SELECT})
+        if w:
+            n = normalize(w); found.setdefault(n["id"], n)
+        else:
+            print("Included DOI not found:", d, file=sys.stderr)
+        time.sleep(0.2)
 
     # 2. Core channel: works citing any seed
     for i in range(0, len(seed_ids), 50):

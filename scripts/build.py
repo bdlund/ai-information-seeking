@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Builds the static site into the repo root from config.json + data/*.json."""
-import json, os, html, math, datetime
+import json, os, html, math, datetime, re
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(ROOT, "config.json"), encoding="utf-8"))
@@ -35,7 +36,12 @@ h1{font-size:2rem;line-height:1.25;margin:32px 0 8px}h2{font-size:1.4rem;margin:
 .tag{display:inline-block;font:12px system-ui,sans-serif;padding:1px 8px;border-radius:10px;background:#e4f1e8;color:#1e5b32;margin-right:6px}
 .tag.pre{background:#fdeed5;color:#7a4a05}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 footer{margin:60px 0 30px;font:14px system-ui,sans-serif;color:var(--mut);border-top:1px solid var(--line);padding-top:16px}
-ol.f li{margin:14px 0}"""
+ol.f li{margin:14px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:start}
+.side{position:sticky;top:16px;margin-top:32px;font:14px/1.45 system-ui,sans-serif}.sbox{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:14px;background:var(--soft)}
+.sbox h3{margin:0 0 8px;font-size:1rem}.sbox ol{margin:0;padding-left:20px}.sbox li{margin:3px 0}.sbox li span{color:var(--mut);float:right;margin-left:8px}
+.cloud span{display:inline-block;margin:0 6px 2px 0;color:var(--acc);line-height:1.25}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.side{position:static}}"""
 
 def page(path, title, desc, body, ld=None, rel=""):
     nav = [("Research", "research.html"), ("Reading list", "reading-list.html"), ("Foundations", "foundations.html"), ("Method", "method.html")]
@@ -50,7 +56,7 @@ def page(path, title, desc, body, ld=None, rel=""):
     open(os.path.join(ROOT, path), "w", encoding="utf-8").write(out)
 
 def authors(p):
-    a = ", ".join(p["authors"]);  return a + (" et al." if p.get("more_authors") else "")
+    a = ", ".join(p["authors"][:6]);  return a + (" et al." if (len(p["authors"]) > 6 or p.get("more_authors")) else "")
 
 def card(p, own=False):
     tag = '<span class="tag pre">Preprint</span>' if p["status"] == "preprint" else '<span class="tag">Published</span>'
@@ -62,6 +68,50 @@ def own_card(o):
     return (f'<div class="card"><div><span class="tag">Published</span><strong><a href="{E(o["page"])}">{E(o["title"])}</a></strong></div>'
             f'<div class="m">{E(o["venue"])}, {E(o["year"])} · <a href="https://doi.org/{E(o["doi"])}">DOI</a></div><div>{E(o["blurb"])}</div></div>')
 
+def review_card(o):
+    return (f'<div class="card"><div><span class="tag pre">Pre-print</span><strong>{E(o["title"])}</strong></div>'
+            f'{"<div class=m>" + E(o["venue"]) + "</div>" if o["venue"] else ""}<div>{E(o["blurb"])}</div></div>')
+
+
+# ---------- sidebar: word cloud, top authors, top journals ----------
+STOP = set(CFG.get("cloud_stopwords", []))
+def stem(w): return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+def sidebar():
+    allp = [p for p in papers if p["status"] != "other"]
+    if not allp: return ""
+    terms, forms = Counter(), {}
+    for p in allp:
+        seen = set()
+        for w in re.findall(r"[a-z][a-z\-]{2,}", p["title"].lower()):
+            if w in STOP: continue
+            k = stem(w)
+            if k in STOP or k in seen: continue
+            seen.add(k); terms[k] += 1; forms.setdefault(k, Counter())[w] += 1
+    top = [(forms[k].most_common(1)[0][0], n) for k, n in terms.most_common(CFG.get("cloud_n", 40)) if n >= 2]
+    cloud = ""
+    if top:
+        lo, hi = min(n for _, n in top), max(n for _, n in top)
+        for w, n in sorted(top):
+            size = 0.85 + (1.0 * (n - lo) / (hi - lo) if hi > lo else 0.4)
+            cloud += f'<span style="font-size:{size:.2f}rem" title="{n} titles">{E(w)}</span> '
+    ac, names = Counter(), {}
+    for p in allp:
+        ids = p.get("aids") or []
+        for i, a in enumerate(p["authors"]):
+            k = ids[i] if i < len(ids) and ids[i] else a
+            ac[k] += 1; names.setdefault(k, a)
+    n_top = CFG.get("sidebar_top_n", 10)
+    au = "".join(f"<li>{E(names[k])} <span>{n}</span></li>" for k, n in ac.most_common(n_top) if n >= 2)
+    jc = Counter(p["venue"] for p in allp if p["status"] == "published" and p["venue"])
+    jo = "".join(f"<li>{E(v)} <span>{n}</span></li>" for v, n in jc.most_common(n_top) if n >= 2)
+    out = '<aside class="side">'
+    if cloud: out += f'<div class="sbox"><h3>Common title terms</h3><div class="cloud">{cloud}</div></div>'
+    if au: out += f'<div class="sbox"><h3>Most frequent authors</h3><ol>{au}</ol></div>'
+    if jo: out += f'<div class="sbox"><h3>Most frequent venues</h3><ol>{jo}</ol></div>'
+    return out + f'<p class="m">Based on the {len(allp)} works in this automatically collected list, not the whole field. Counts are numbers of works.</p></aside>'
+SIDE = sidebar()
+def withside(main): return f'<div class="layout"><div>{main}</div>{SIDE}</div>' if SIDE else main
+
 # ---------- home ----------
 newest = sorted([p for p in papers if p["status"] != "other"], key=lambda p: (p["first_seen"], score(p)), reverse=True)[:6]
 cl_cards = "".join(f'<div class="card"><h3><a href="research.html#{c["id"]}">{E(c["name"])}</a></h3><div>{E(c["desc"])}</div></div>' for c in CFG["clusters"])
@@ -71,7 +121,7 @@ body = f"""<h1>AI and information seeking</h1>
 <h2>What this site does</h2>
 <p>It brings together three things: the <a href="research.html">research of Brady D. Lund and collaborators</a>; a <a href="reading-list.html">reading list of work by others</a> published since 2020, updated automatically every week; and the <a href="foundations.html">foundational models</a> of information behaviour that this work builds on.</p>
 <h2>Themes</h2><div class="grid">{cl_cards}</div>
-<h2>Our research</h2>{''.join(own_card(o) for o in CFG['own_papers'])}
+<h2>Our research</h2>{''.join(own_card(o) for o in CFG['own_papers'])}{''.join(review_card(o) for o in CFG.get('in_review', []))}
 <h2>Recently added to the reading list</h2><p class="m">Collected automatically; not individually reviewed.</p>{''.join(card(p) for p in newest) or '<p>The first automatic update has not run yet.</p>'}
 <p><a href="reading-list.html">See the full reading list</a></p>"""
 ld = {"@context": "https://schema.org", "@type": "WebSite", "name": CFG["site_title"], "url": BASE + "/",
@@ -85,17 +135,17 @@ for c in CFG["clusters"] + [CL["other"]]:
     items = [p for p in pub if p["cluster"] == c["id"]][:8]
     if not items and c["id"] == "other": continue
     ins = INS.get(c["id"], "")
-    insight = f'<div class="box"><strong>Key insights.</strong> {ins}</div>' if ins else '<p class="m">Synthesis for this theme is being written from the papers below and will appear here after review.</p>'
+    insight = f'<div class="box"><strong>Key insights.</strong> {E(ins)}</div>' if ins else '<p class="m">Synthesis for this theme is being written from the papers below and will appear here after review.</p>'
     sec += f'<h2 id="{c["id"]}">{E(c["name"])}</h2><p>{E(c["desc"])}</p>{insight}' + "".join(card(p) for p in items)
 page("research.html", "Research on AI and information seeking", "Research by Brady D. Lund and collaborators on AI and information seeking, with themes drawn from related work.",
-     f'<h1>Research and themes</h1><h2>Our research</h2>{"".join(own_card(o) for o in CFG["own_papers"])}<h2>Related work by theme</h2><p class="m">Highest-ranked published papers per theme from the automatic reading list.</p>{sec}',
+     withside(f'<h1>Research and themes</h1><h2>Our research</h2>{"".join(own_card(o) for o in CFG["own_papers"])}{"".join(review_card(o) for o in CFG.get("in_review", []))}<h2>Related work by theme</h2><p class="m">Highest-ranked published papers per theme from the automatic reading list.</p>{sec}'),
      {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Research on AI and information seeking", "url": BASE + "/research.html"})
 
 # ---------- reading list ----------
 rl = f'<h1>Reading list</h1><div class="box">Collected automatically each week from OpenAlex: work published since {CFG["from_date"][:4]} on AI and information seeking, including work that cites the seed papers. Published articles are listed first; preprints are separate. Entries have not been individually reviewed. {len(pub)} published, {len(pre)} preprints shown.</div><h2>Published articles and conference papers</h2>'
 rl += "".join(card(p) for p in pub) or "<p>No entries yet.</p>"
 rl += "<h2>Preprints</h2>" + ("".join(card(p) for p in pre) or "<p>No entries yet.</p>")
-page("reading-list.html", "Reading list: AI and information seeking", "Automatically updated reading list of published articles and preprints on AI and information seeking since 2020.", rl,
+page("reading-list.html", "Reading list: AI and information seeking", "Automatically updated reading list of published articles and preprints on AI and information seeking since 2020.", withside(rl),
      {"@context": "https://schema.org", "@type": "ItemList", "name": "AI and information seeking reading list", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": p["title"], "url": p["url"]} for i, p in enumerate(pub[:50]) if p["url"]]})
 
 # ---------- foundations ----------
