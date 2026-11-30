@@ -6,47 +6,426 @@
  "max_broad": 500,
  "page_limit_published": 120,
  "page_limit_preprints": 40,
- "topic_names": ["Information Retrieval and Search Behavior", "Library Science and Information Literacy"],
- "activity_terms": ["information seeking", "information behavior", "information behaviour", "search behavior", "search behaviour", "information practices", "information literacy", "information retrieval", "web search"],
- "tech_terms": ["generative AI", "generative artificial intelligence", "ChatGPT", "chatbot*", "large language model*", "conversational search", "AI assistant*", "conversational agent*", "AI search", "LLM*"],
- "exclude_title_regex": ["retrieval[- ]augmented generation", "\\bRAG\\b", "vector database", "\\bsemantic search engine\\b"],
+ "topic_names": [
+  "Information Retrieval and Search Behavior",
+  "Library Science and Information Literacy"
+ ],
+ "activity_terms": [
+  "information seeking",
+  "information behavior",
+  "information behaviour",
+  "search behavior",
+  "search behaviour",
+  "information practices",
+  "information literacy",
+  "information retrieval",
+  "web search"
+ ],
+ "tech_terms": [
+  "generative AI",
+  "generative artificial intelligence",
+  "ChatGPT",
+  "chatbot*",
+  "large language model*",
+  "conversational search",
+  "AI assistant*",
+  "conversational agent*",
+  "AI search",
+  "LLM*"
+ ],
+ "exclude_title_regex": [
+  "retrieval[- ]augmented generation",
+  "\\bRAG\\b",
+  "vector database",
+  "\\bsemantic search engine\\b"
+ ],
  "exclude_dois": [],
  "pin_dois": [],
  "seeds": [
-  {"doi": "10.1108/IDD-10-2023-0119", "own": false},
-  {"doi": "10.1108/JD-03-2026-0150", "own": false},
-  {"doi": "10.1145/3786304.3787934", "own": false},
-  {"doi": "10.1002/asi.70059", "own": false},
-  {"doi": "10.1145/3786304.3787946", "own": false},
-  {"doi": "10.1002/asi.24860", "own": false},
-  {"doi": "10.1177/09610006241244800", "own": false},
-  {"doi": "10.1080/10810730.2025.2533820", "own": true},
-  {"doi": "10.1177/09610006261438484", "own": true}
+  {
+   "doi": "10.1108/IDD-10-2023-0119",
+   "own": false
+  },
+  {
+   "doi": "10.1108/JD-03-2026-0150",
+   "own": false
+  },
+  {
+   "doi": "10.1145/3786304.3787934",
+   "own": false
+  },
+  {
+   "doi": "10.1002/asi.70059",
+   "own": false
+  },
+  {
+   "doi": "10.1145/3786304.3787946",
+   "own": false
+  },
+  {
+   "doi": "10.1002/asi.24860",
+   "own": false
+  },
+  {
+   "doi": "10.1177/09610006241244800",
+   "own": false
+  },
+  {
+   "doi": "10.1080/10810730.2025.2533820",
+   "own": true
+  },
+  {
+   "doi": "10.1177/09610006261438484",
+   "own": true
+  }
  ],
  "clusters": [
-  {"id": "switching", "name": "Switching from search engines to AI", "desc": "Why and how people move between search engines, chatbots, and library resources, and how satisfied they are with each.", "terms": ["search engine", "switch", "satisfaction", "chatgpt", "retention", "dissatisfaction", "compar"]},
-  {"id": "collaboration", "name": "Human-AI collaboration and agency", "desc": "Whether “collaboration” describes what happens when people seek information with AI, and what that means for agency, accountability, and labor.", "terms": ["collaborat", "agency", "accountab", "agent", "co-"]},
-  {"id": "trust", "name": "Trust, authority, and literacy", "desc": "Trust calibration, epistemic authority, opacity, and the literacies people need to judge AI-provided information.", "terms": ["trust", "epistem", "authority", "opacity", "sycophan", "literacy", "credib", "misinformation", "hallucinat"]},
-  {"id": "design", "name": "Designing AI for information seeking", "desc": "System and interface design that supports curiosity, exploration, and learning instead of only returning answers.", "terms": ["design", "curiosity", "interface", "question-asking", "interactive", "recommend"]},
-  {"id": "contexts", "name": "Populations and settings", "desc": "Studies of particular groups and settings: students, health, professional and library contexts.", "terms": ["student", "health", "librar", "universit", "engineering", "clinical", "patient", "teacher", "professional", "children", "older adults"]},
-  {"id": "ecosystem", "name": "The wider information ecosystem", "desc": "How AI changes everyday information access, diversity of information, and the systems people rely on.", "terms": ["ecosystem", "everyday", "diversity", "affordance", "regulation", "social media", "news", "society"]}
+  {
+   "id": "switching",
+   "name": "Switching from search engines to AI",
+   "desc": "Why and how people move between search engines, chatbots, and library resources, and how satisfied they are with each.",
+   "terms": [
+    "search engine",
+    "switch",
+    "satisfaction",
+    "chatgpt",
+    "retention",
+    "dissatisfaction",
+    "compar"
+   ]
+  },
+  {
+   "id": "collaboration",
+   "name": "Human-AI collaboration and agency",
+   "desc": "Whether “collaboration” describes what happens when people seek information with AI, and what that means for agency, accountability, and labor.",
+   "terms": [
+    "collaborat",
+    "agency",
+    "accountab",
+    "agent",
+    "co-"
+   ]
+  },
+  {
+   "id": "trust",
+   "name": "Trust, authority, and literacy",
+   "desc": "Trust calibration, epistemic authority, opacity, and the literacies people need to judge AI-provided information.",
+   "terms": [
+    "trust",
+    "epistem",
+    "authority",
+    "opacity",
+    "sycophan",
+    "literacy",
+    "credib",
+    "misinformation",
+    "hallucinat"
+   ]
+  },
+  {
+   "id": "ethics",
+   "name": "Ethical judgment and disclosure",
+   "desc": "How people judge what is appropriate to share with AI systems and how they judge what comes back, including privacy, intellectual property, delegation, and verification.",
+   "terms": [
+    "ethic",
+    "privacy",
+    "disclos",
+    "moral",
+    "consent",
+    "intellectual property",
+    "confidential",
+    "responsib",
+    "norm"
+   ]
+  },
+  {
+   "id": "design",
+   "name": "Designing AI for information seeking",
+   "desc": "System and interface design that supports curiosity, exploration, and learning instead of only returning answers.",
+   "terms": [
+    "design",
+    "curiosity",
+    "interface",
+    "question-asking",
+    "interactive",
+    "recommend"
+   ]
+  },
+  {
+   "id": "contexts",
+   "name": "Populations and settings",
+   "desc": "Studies of particular groups and settings: students, health, professional and library contexts.",
+   "terms": [
+    "student",
+    "health",
+    "librar",
+    "universit",
+    "engineering",
+    "clinical",
+    "patient",
+    "teacher",
+    "professional",
+    "children",
+    "older adults"
+   ]
+  },
+  {
+   "id": "ecosystem",
+   "name": "The wider information ecosystem",
+   "desc": "How AI changes everyday information access, diversity of information, and the systems people rely on.",
+   "terms": [
+    "ecosystem",
+    "everyday",
+    "diversity",
+    "affordance",
+    "regulation",
+    "social media",
+    "news",
+    "society"
+   ]
+  }
  ],
  "own_papers": [
-  {"title": "Artificial intelligence (AI) and information seeking: A comparative exploration of AI chatbots, search engines, and library resources as information sources among university students", "venue": "Journal of Librarianship and Information Science", "year": "2026", "doi": "10.1177/09610006261438484", "page": "https://bdlund.github.io/papers/ai-and-information-seeking.html", "blurb": "Survey of 236 university students comparing how they use AI chatbots, search engines, and library resources for academic information."},
-  {"title": "Measuring university students’ satisfaction with traditional search engines and generative AI tools as information sources", "venue": "Reference Services Review", "year": "2026", "doi": "10.1108/RSR-01-2026-0008", "page": "https://bdlund.github.io/papers/student-satisfaction-search-engines-generative-ai.html", "blurb": "Survey of 236 students identifying two satisfaction profiles and the factors that predict satisfaction with AI tools."},
-  {"title": "Bringing Artificial Intelligence (AI) into Health Information Seeking Behavior: A Study of AI and Information Seeking Research", "venue": "Journal of Health Communication", "year": "2025", "doi": "10.1080/10810730.2025.2533820", "page": "https://bdlund.github.io/papers/ai-health-information-seeking-behavior.html", "blurb": "Traces AI in information seeking from the 1950s to the present and argues that AI-driven, single-answer seeking challenges established models such as berrypicking."}
+  {
+   "title": "Artificial intelligence (AI) and information seeking: A comparative exploration of AI chatbots, search engines, and library resources as information sources among university students",
+   "venue": "Journal of Librarianship and Information Science",
+   "year": "2026",
+   "doi": "10.1177/09610006261438484",
+   "page": "https://bdlund.github.io/papers/ai-and-information-seeking.html",
+   "blurb": "Survey of 236 university students comparing how they use AI chatbots, search engines, and library resources for academic information."
+  },
+  {
+   "title": "Measuring university students’ satisfaction with traditional search engines and generative AI tools as information sources",
+   "venue": "Reference Services Review",
+   "year": "2026",
+   "doi": "10.1108/RSR-01-2026-0008",
+   "page": "https://bdlund.github.io/papers/student-satisfaction-search-engines-generative-ai.html",
+   "blurb": "Survey of 236 students identifying two satisfaction profiles and the factors that predict satisfaction with AI tools."
+  },
+  {
+   "title": "Bringing Artificial Intelligence (AI) into Health Information Seeking Behavior: A Study of AI and Information Seeking Research",
+   "venue": "Journal of Health Communication",
+   "year": "2025",
+   "doi": "10.1080/10810730.2025.2533820",
+   "page": "https://bdlund.github.io/papers/ai-health-information-seeking-behavior.html",
+   "blurb": "Traces AI in information seeking from the 1950s to the present and argues that AI-driven, single-answer seeking challenges established models such as berrypicking."
+  }
  ],
  "foundations": [
-  {"key": "wilson1981", "doi": "10.1108/eb026702", "title": "On user studies and information needs", "year": 1981, "authors": "T. D. Wilson", "venue": "Journal of Documentation", "model": "Wilson’s 1981 model", "note": "An early statement of the shift from studying information systems to studying how people seek information, placing information-seeking behaviour inside a person’s wider needs and circumstances."},
-  {"key": "wilson1999", "doi": "10.1108/EUM0000000007145", "title": "Models in information behaviour research", "year": 1999, "authors": "T. D. Wilson", "venue": "Journal of Documentation", "model": "Wilson’s nested model of information behaviour", "note": "Reviews the major models and presents information behaviour as the broad field, with information-seeking behaviour and information-searching behaviour nested inside it. This site places AI-mediated information seeking within that nesting."},
-  {"key": "bates1989", "doi": "10.1108/eb024320", "title": "The design of browsing and berrypicking techniques for the online search interface", "year": 1989, "authors": "Marcia J. Bates", "venue": "Online Review", "model": "Berrypicking", "note": "Proposes that a searcher’s need and query evolve during a search and that people collect useful pieces along the way instead of settling on a single best match. Lund et al. (2025) argue that the single, linear response of an AI chatbot challenges this model."},
-  {"key": "kuhlthau1991", "title": "Inside the search process: Information seeking from the user's perspective", "year": 1991, "authors": "Carol C. Kuhlthau", "venue": "Journal of the American Society for Information Science", "model": "Information Search Process (ISP)", "note": "Describes information seeking as a process with six stages (initiation, selection, exploration, formulation, collection, presentation), tracking the thoughts, feelings, and actions of the searcher at each stage."},
-  {"key": "dervin1998", "title": "Sense-making theory and practice: an overview of user interests in knowledge seeking and use", "year": 1998, "authors": "Brenda Dervin", "venue": "Journal of Knowledge Management", "model": "Sense-making methodology", "note": "Presents sense-making as a way of studying how people bridge gaps in understanding as they move through situations, using information to make sense of their circumstances."},
-  {"key": "russell1993", "doi": "10.1145/169059.169209", "title": "The cost structure of sensemaking", "year": 1993, "authors": "Daniel M. Russell, Mark J. Stefik, Peter Pirolli, Stuart K. Card", "venue": "Proceedings of INTERCHI ’93", "model": "Sensemaking (human-computer interaction tradition)", "note": "Frames sensemaking as a cycle of searching for good representations of information and encoding the information in them, with attention to the cost of each step."},
-  {"key": "pirolli1999", "doi": "10.1037/0033-295X.106.4.643", "title": "Information foraging", "year": 1999, "authors": "Peter Pirolli, Stuart Card", "venue": "Psychological Review", "model": "Information foraging theory", "note": "Applies models from foraging theory to information seeking, using the idea of “information scent” to explain how people judge where to look and when to move on."},
-  {"key": "ellis1989", "doi": "10.1108/eb026843", "title": "A behavioural approach to information retrieval system design", "year": 1989, "authors": "David Ellis", "venue": "Journal of Documentation", "model": "Ellis’s behavioural model", "note": "Identifies characteristic information-seeking behaviours, such as starting, chaining, browsing, differentiating, monitoring, and extracting, and relates them to system design."},
-  {"key": "savolainen1995", "doi": "10.1016/0740-8188(95)90048-9", "title": "Everyday life information seeking: Approaching information seeking in the context of “way of life”", "year": 1995, "authors": "Reijo Savolainen", "venue": "Library & Information Science Research", "model": "Everyday life information seeking (ELIS)", "note": "Studies information seeking outside work and study, in the context of people’s daily routines and values."},
-  {"key": "belkin1982", "doi": "10.1108/eb021774", "title": "ASK for information retrieval: Part I. Background and theory", "year": 1982, "authors": "N. J. Belkin, R. N. Oddy, H. M. Brooks", "venue": "Journal of Documentation", "model": "Anomalous state of knowledge (ASK)", "note": "Proposes that people seek information because of a gap or anomaly in their state of knowledge that they cannot always state as a precise request."},
-  {"key": "marchionini2006", "doi": "10.1145/1121949.1121979", "title": "Exploratory search: from finding to understanding", "year": 2006, "authors": "Gary Marchionini", "venue": "Communications of the ACM", "model": "Exploratory search", "note": "Distinguishes lookup from exploratory search, which supports learning and investigation, and describes the systems that can support the latter."}
- ]
+  {
+   "key": "wilson1981",
+   "doi": "10.1108/eb026702",
+   "title": "On user studies and information needs",
+   "year": 1981,
+   "authors": "T. D. Wilson",
+   "venue": "Journal of Documentation",
+   "model": "Wilson’s 1981 model",
+   "note": "An early statement of the shift from studying information systems to studying how people seek information, placing information-seeking behaviour inside a person’s wider needs and circumstances."
+  },
+  {
+   "key": "wilson1999",
+   "doi": "10.1108/EUM0000000007145",
+   "title": "Models in information behaviour research",
+   "year": 1999,
+   "authors": "T. D. Wilson",
+   "venue": "Journal of Documentation",
+   "model": "Wilson’s nested model of information behaviour",
+   "note": "Reviews the major models and presents information behaviour as the broad field, with information-seeking behaviour and information-searching behaviour nested inside it. This site places AI-mediated information seeking within that nesting."
+  },
+  {
+   "key": "bates1989",
+   "doi": "10.1108/eb024320",
+   "title": "The design of browsing and berrypicking techniques for the online search interface",
+   "year": 1989,
+   "authors": "Marcia J. Bates",
+   "venue": "Online Review",
+   "model": "Berrypicking",
+   "note": "Proposes that a searcher’s need and query evolve during a search and that people collect useful pieces along the way instead of settling on a single best match. Lund et al. (2025) argue that the single, linear response of an AI chatbot challenges this model."
+  },
+  {
+   "key": "kuhlthau1991",
+   "title": "Inside the search process: Information seeking from the user's perspective",
+   "year": 1991,
+   "authors": "Carol C. Kuhlthau",
+   "venue": "Journal of the American Society for Information Science",
+   "model": "Information Search Process (ISP)",
+   "note": "Describes information seeking as a process with six stages (initiation, selection, exploration, formulation, collection, presentation), tracking the thoughts, feelings, and actions of the searcher at each stage."
+  },
+  {
+   "key": "dervin1998",
+   "title": "Sense-making theory and practice: an overview of user interests in knowledge seeking and use",
+   "year": 1998,
+   "authors": "Brenda Dervin",
+   "venue": "Journal of Knowledge Management",
+   "model": "Sense-making methodology",
+   "note": "Presents sense-making as a way of studying how people bridge gaps in understanding as they move through situations, using information to make sense of their circumstances.",
+   "doi": "10.1108/13673279810249369"
+  },
+  {
+   "key": "russell1993",
+   "doi": "10.1145/169059.169209",
+   "title": "The cost structure of sensemaking",
+   "year": 1993,
+   "authors": "Daniel M. Russell, Mark J. Stefik, Peter Pirolli, Stuart K. Card",
+   "venue": "Proceedings of INTERCHI ’93",
+   "model": "Sensemaking (human-computer interaction tradition)",
+   "note": "Frames sensemaking as a cycle of searching for good representations of information and encoding the information in them, with attention to the cost of each step."
+  },
+  {
+   "key": "pirolli1999",
+   "doi": "10.1037/0033-295X.106.4.643",
+   "title": "Information foraging",
+   "year": 1999,
+   "authors": "Peter Pirolli, Stuart Card",
+   "venue": "Psychological Review",
+   "model": "Information foraging theory",
+   "note": "Applies models from foraging theory to information seeking, using the idea of “information scent” to explain how people judge where to look and when to move on."
+  },
+  {
+   "key": "ellis1989",
+   "doi": "10.1108/eb026843",
+   "title": "A behavioural approach to information retrieval system design",
+   "year": 1989,
+   "authors": "David Ellis",
+   "venue": "Journal of Documentation",
+   "model": "Ellis’s behavioural model",
+   "note": "Identifies characteristic information-seeking behaviours, such as starting, chaining, browsing, differentiating, monitoring, and extracting, and relates them to system design."
+  },
+  {
+   "key": "savolainen1995",
+   "doi": "10.1016/0740-8188(95)90048-9",
+   "title": "Everyday life information seeking: Approaching information seeking in the context of “way of life”",
+   "year": 1995,
+   "authors": "Reijo Savolainen",
+   "venue": "Library & Information Science Research",
+   "model": "Everyday life information seeking (ELIS)",
+   "note": "Studies information seeking outside work and study, in the context of people’s daily routines and values."
+  },
+  {
+   "key": "belkin1982",
+   "doi": "10.1108/eb021774",
+   "title": "ASK for information retrieval: Part I. Background and theory",
+   "year": 1982,
+   "authors": "N. J. Belkin, R. N. Oddy, H. M. Brooks",
+   "venue": "Journal of Documentation",
+   "model": "Anomalous state of knowledge (ASK)",
+   "note": "Proposes that people seek information because of a gap or anomaly in their state of knowledge that they cannot always state as a precise request."
+  },
+  {
+   "key": "marchionini2006",
+   "doi": "10.1145/1121949.1121979",
+   "title": "Exploratory search: from finding to understanding",
+   "year": 2006,
+   "authors": "Gary Marchionini",
+   "venue": "Communications of the ACM",
+   "model": "Exploratory search",
+   "note": "Distinguishes lookup from exploratory search, which supports learning and investigation, and describes the systems that can support the latter."
+  },
+  {
+   "key": "taylor1968",
+   "doi": "10.5860/crl_29_03_178",
+   "title": "Question-negotiation and information seeking in libraries",
+   "year": 1968,
+   "authors": "Robert S. Taylor",
+   "venue": "College & Research Libraries",
+   "model": "Question negotiation",
+   "note": "Analyzes information seeking as a process in which a vague need is gradually articulated through interaction with an intermediary, and in which the quality of the answer depends on how fully the seeker expresses the need."
+  },
+  {
+   "key": "chatman1991",
+   "doi": "10.1002/(SICI)1097-4571(199107)42:6<438::AID-ASI6>3.0.CO;2-B",
+   "title": "Life in a small world: Applicability of gratification theory to information-seeking behavior",
+   "year": 1991,
+   "authors": "Elfreda A. Chatman",
+   "venue": "Journal of the American Society for Information Science",
+   "model": "Small worlds",
+   "note": "Studies how people in constrained circumstances manage what they reveal and seek, with norms of secrecy and risk assessment shaping the information they obtain."
+  }
+ ],
+ "include_dois": [
+  "10.47989/ir31263274",
+  "10.47989/ir31262998",
+  "10.1016/j.ipm.2026.104668",
+  "10.1111/nyas.15413",
+  "10.1108/OIR-06-2024-0375",
+  "10.56553/popets-2025-0160",
+  "10.48550/arXiv.2601.18125"
+ ],
+ "in_review": [
+  {
+   "title": "Ethical judgment as a determinant of disclosure in AI-mediated information seeking",
+   "venue": "",
+   "blurb": "Argues that ethical judgment operates at two points in AI-mediated information seeking: upstream, in decisions about what to disclose to the system, and downstream, in the evaluation of its outputs."
+  }
+ ],
+ "cloud_stopwords": [
+  "ai",
+  "artificial",
+  "intelligence",
+  "generative",
+  "gen",
+  "genai",
+  "information",
+  "seeking",
+  "study",
+  "analysis",
+  "using",
+  "use",
+  "used",
+  "based",
+  "approach",
+  "review",
+  "towards",
+  "toward",
+  "case",
+  "new",
+  "role",
+  "impact",
+  "effects",
+  "effect",
+  "exploring",
+  "explore",
+  "understanding",
+  "among",
+  "between",
+  "with",
+  "from",
+  "into",
+  "the",
+  "and",
+  "for",
+  "of",
+  "in",
+  "on",
+  "to",
+  "a",
+  "an",
+  "its",
+  "their",
+  "how",
+  "what",
+  "why",
+  "when",
+  "does",
+  "can",
+  "are",
+  "is",
+  "as",
+  "at",
+  "by",
+  "or",
+  "via",
+  "vs",
+  "within",
+  "across",
+  "about",
+  "under",
+  "through",
+  "human",
+  "users",
+  "user",
+  "people"
+ ],
+ "sidebar_top_n": 10,
+ "cloud_n": 40
 }
