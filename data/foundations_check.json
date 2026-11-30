@@ -1,0 +1,38 @@
+{
+ "wilson1981": {
+  "ok": true,
+  "openalex_title": "ON USER STUDIES AND INFORMATION NEEDS"
+ },
+ "wilson1999": {
+  "ok": true,
+  "openalex_title": "Models in information behaviour research"
+ },
+ "bates1989": {
+  "ok": true,
+  "openalex_title": "The design of browsing and berrypicking techniques for the online search interface"
+ },
+ "russell1993": {
+  "ok": true,
+  "openalex_title": "The cost structure of sensemaking"
+ },
+ "pirolli1999": {
+  "ok": true,
+  "openalex_title": "Information foraging."
+ },
+ "ellis1989": {
+  "ok": true,
+  "openalex_title": "A BEHAVIOURAL APPROACH TO INFORMATION RETRIEVAL SYSTEM DESIGN"
+ },
+ "savolainen1995": {
+  "ok": true,
+  "openalex_title": "Everyday life information seeking: Approaching information seeking in the context of \u201cway of life\u201d"
+ },
+ "belkin1982": {
+  "ok": false,
+  "openalex_title": "The Fees of Appointed Factory Doctors Order 1969"
+ },
+ "marchionini2006": {
+  "ok": true,
+  "openalex_title": "Exploratory search: from finding to understanding"
+ }
+}
