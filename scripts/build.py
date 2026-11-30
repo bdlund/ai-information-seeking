@@ -51,7 +51,7 @@ ol.f li{margin:14px 0}
 .sbox h3{margin:0 0 8px;font-size:1rem}.sbox ol{margin:0;padding-left:20px}.sbox li{margin:3px 0}.sbox li span{color:var(--mut);float:right;margin-left:8px}
 .pbar{margin-top:8px}.pbar button{font:14px system-ui,sans-serif;padding:5px 10px;margin:3px 4px 3px 0;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:6px;cursor:pointer}.pbar button:hover{background:var(--acc);color:#fff}.pk{margin-right:6px}
 .cloud span{display:inline-block;margin:0 6px 2px 0;color:var(--acc);line-height:1.25}
-@media(max-width:820px){.layout{grid-template-columns:1fr}.side{position:static}}\n.btn{display:inline-block;background:var(--acc);color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font:600 15px system-ui,sans-serif;margin-right:8px}"""
+@media(max-width:820px){.layout{grid-template-columns:1fr}.side{position:static}}\n.cloud .tw{font:inherit;background:none;border:0;padding:0;margin:0 6px 2px 0;color:var(--acc);cursor:pointer;line-height:1.25}.cloud .tw:hover,.cloud .tw.on{text-decoration:underline;font-weight:700}.tpanel{margin-top:10px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:6px}.tpanel ol{padding-left:18px;margin:6px 0 0}.tpanel li{margin:6px 0}.btn{display:inline-block;background:var(--acc);color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font:600 15px system-ui,sans-serif;margin-right:8px}"""
 
 def page(path, title, desc, body, ld=None, rel=""):
     nav = [("Research", "research.html"), ("Reading list", "reading-list.html"), ("Foundations", "foundations.html"), ("Method", "method.html")]
@@ -92,24 +92,35 @@ def review_card(o):
 # ---------- sidebar: word cloud, top authors, top journals ----------
 STOP = set(CFG.get("cloud_stopwords", []))
 def stem(w): return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+TWJS = '''<script>
+(function(){var D=%s,P=document.getElementById('tw-panel');if(!P)return;var cur=null;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+document.querySelectorAll('.tw').forEach(function(b){b.addEventListener('click',function(){
+var k=b.getAttribute('data-k');document.querySelectorAll('.tw').forEach(function(o){o.setAttribute('aria-expanded','false');o.classList.remove('on')});
+if(cur===k){cur=null;P.hidden=true;return}cur=k;b.setAttribute('aria-expanded','true');b.classList.add('on');
+var d=D[k];P.textContent='';P.appendChild(el('strong',null,'Top articles with \u201c'+d.w+'\u201d in the title ('+d.n+' total)'));
+var ol=el('ol');d.items.forEach(function(i){var li=el('li');if(i.u){var a=el('a',null,i.t);a.href=i.u;a.rel='noopener';li.appendChild(a)}else{li.appendChild(el('span',null,i.t))}
+li.appendChild(el('div','m',i.a+' ('+i.y+'). '+(i.v||'')));ol.appendChild(li)});P.appendChild(ol);P.hidden=false})})})();
+</script>'''
 def sidebar():
     allp = [p for p in papers if p["status"] == "published" and p.get("stype", "journal") == "journal"]
     if not allp: return ""
-    terms, forms = Counter(), {}
+    terms, forms, idx = Counter(), {}, {}
     for p in allp:
         seen = set()
         for w in re.findall(r"[a-z][a-z\-]{2,}", p["title"].lower()):
             if w in STOP: continue
             k = stem(w)
             if k in STOP or k in seen: continue
-            seen.add(k); terms[k] += 1; forms.setdefault(k, Counter())[w] += 1
-    top = [(forms[k].most_common(1)[0][0], n) for k, n in terms.most_common(CFG.get("cloud_n", 40)) if n >= 2]
-    cloud = ""
+            seen.add(k); terms[k] += 1; forms.setdefault(k, Counter())[w] += 1; idx.setdefault(k, []).append(p)
+    top = [(k, forms[k].most_common(1)[0][0], n) for k, n in terms.most_common(CFG.get("cloud_n", 40)) if n >= 2]
+    cloud, tdata = "", {}
     if top:
-        lo, hi = min(n for _, n in top), max(n for _, n in top)
-        for w, n in sorted(top):
+        lo, hi = min(n for _, _, n in top), max(n for _, _, n in top)
+        for k, w, n in sorted(top, key=lambda x: x[1]):
             size = 0.85 + (1.0 * (n - lo) / (hi - lo) if hi > lo else 0.4)
-            cloud += f'<span style="font-size:{size:.2f}rem" title="{n} titles">{E(w)}</span> '
+            cloud += f'<button type="button" class="tw" data-k="{E(k)}" style="font-size:{size:.2f}rem" title="{n} articles; click to see the top ones" aria-expanded="false">{E(w)}</button> '
+            tdata[k] = {"w": w, "n": n, "items": [{"t": q["title"], "u": q["url"], "a": authors(q), "y": q["year"], "v": q["venue"]} for q in idx[k][:5]]}
     ac, names = Counter(), {}
     for p in allp:
         ids = p.get("aids") or []
@@ -127,7 +138,8 @@ def sidebar():
         return f'<a href="{E(u)}" rel="noopener">{E(v)}</a>' if u.startswith("http") else E(v)
     jo = "".join(f"<li>{vlink(v)} <span>{n}</span></li>" for v, n in jc.most_common(n_top) if n >= 2)
     out = '<aside class="side">'
-    if cloud: out += f'<div class="sbox"><h3>Common title terms</h3><div class="cloud">{cloud}</div></div>'
+    if cloud: out += (f'<div class="sbox"><h3>Common title terms</h3><div class="cloud">{cloud}</div>'
+                          '<div id="tw-panel" class="tpanel" aria-live="polite" hidden></div><p class="m">Click a term to see the top journal articles with it in the title.</p></div>' + TWJS % json.dumps(tdata, ensure_ascii=False).replace("</", "<\\/"))
     if au: out += f'<div class="sbox"><h3>Most frequent authors</h3><ol>{au}</ol></div>'
     if jo: out += f'<div class="sbox"><h3>Most frequent journals</h3><ol>{jo}</ol></div>'
     return out + f'<p class="m">Based on the {len(allp)} journal articles in this automatically collected list (preprints and conference papers are not counted), not the whole field. Counts are numbers of articles.</p></aside>'
