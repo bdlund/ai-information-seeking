@@ -11,6 +11,10 @@
   "ok": true,
   "openalex_title": "The design of browsing and berrypicking techniques for the online search interface"
  },
+ "dervin1998": {
+  "ok": true,
+  "openalex_title": "Sense\u2010making theory and practice: an overview of user interests in knowledge seeking and use"
+ },
  "russell1993": {
   "ok": true,
   "openalex_title": "The cost structure of sensemaking"
@@ -34,5 +38,13 @@
  "marchionini2006": {
   "ok": true,
   "openalex_title": "Exploratory search: from finding to understanding"
+ },
+ "taylor1968": {
+  "ok": true,
+  "openalex_title": "Question-Negotiation and Information Seeking in Libraries"
+ },
+ "chatman1991": {
+  "ok": true,
+  "openalex_title": "Life in a small world: Applicability of gratification theory to information-seeking behavior"
  }
 }
