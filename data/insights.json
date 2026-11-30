@@ -1,1 +1,3 @@
-{}
+{
+ "ethics": "This theme draws on a conceptual argument (Lund, submitted) rather than an empirical finding. It holds that ethical judgment operates at two points in AI-mediated information seeking. Downstream, as Wilson (2026) proposes, people appraise AI-generated content for accuracy, autonomy, appropriateness, and care. Upstream, people judge what they may appropriately disclose to the system, and because a conversational system returns information in proportion to the context it is given, that judgment shapes what there is to evaluate. The argument connects this to Taylor's question negotiation and Chatman's small worlds, and proposes four dimensions for empirical measurement: disclosure legitimacy, delegation legitimacy, verification obligation, and disclosure norms. It also states a testable hypothesis, not an established result: that AI literacy may reduce how much context users supply."
+}
