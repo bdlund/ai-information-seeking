@@ -193,6 +193,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 function save(name,type,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function need(){var s=sel();if(!s.length){alert('Tick at least one article first.');}return s}
 document.addEventListener('change',function(e){if(e.target.classList.contains('pk'))upd()});
+(function(){var n=document.querySelectorAll('.pk').length;document.getElementById('pk-all').textContent='Select all free full text ('+n+')'})();
 document.getElementById('pk-all').onclick=function(){document.querySelectorAll('.pk').forEach(function(c){c.checked=true});upd()};
 document.getElementById('pk-none').onclick=function(){document.querySelectorAll('.pk').forEach(function(c){c.checked=false});upd()};
 document.getElementById('pk-html').onclick=function(){var s=need();if(!s.length)return;var h='<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Readings packet</title><body style="font:16px/1.6 Georgia,serif;max-width:760px;margin:30px auto;padding:0 16px"><h1>Readings packet: AI and information seeking</h1><p>Compiled '+new Date().toISOString().slice(0,10)+' from %s. Links lead to free full-text versions.</p><ol>';s.forEach(function(p){h+='<li style="margin:12px 0">'+esc(cite(p))+(p.status==='preprint'?' [preprint]':'')+'<br><a href="'+esc(p.oa)+'">Free full text</a>'+(p.license?' ('+esc(p.license)+')':'')+'</li>'});save('readings-packet.html','text/html',h+'</ol></body></html>')};
@@ -200,7 +201,7 @@ document.getElementById('pk-ris').onclick=function(){var s=need();if(!s.length)r
 document.getElementById('pk-txt').onclick=function(){var s=need();if(!s.length)return;save('readings-packet-links.txt','text/plain',s.map(function(p){return cite(p)+'\n'+p.oa}).join('\n\n'))};
 })();
 </script>""" % (PDATA, BASE + "/reading-list.html")
-rl = f'<h1>Reading list</h1><div class="box">Collected automatically each week from OpenAlex: work published since {CFG["from_date"][:4]} on AI and information seeking, including work that cites the seed papers. Published articles are listed first; preprints are separate. Entries have not been individually reviewed. {len(pub)} published, {len(pre)} preprints shown.</div>'
+rl = f'<h1>Reading list</h1><div class="box">Collected automatically each week from OpenAlex: work published since {CFG["from_date"][:4]} on AI and information seeking, including work that cites the seed papers. Published articles are listed first; preprints are separate.</div>'
 rl += packet + '<p class="m">Themes with key insights are on the <a href="research.html#themes">Research page</a>.</p>'
 rl += '<h2>All published articles and conference papers</h2>' + ("".join(card(p, True) for p in pub) or "<p>No entries yet.</p>")
 rl += "<h2>Preprints</h2>" + ("".join(card(p, True) for p in pre) or "<p>No entries yet.</p>") + JS
